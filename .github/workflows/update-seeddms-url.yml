@@ -31,13 +31,14 @@ jobs:
           
           echo "new_url=$NEW_URL" >> $GITHUB_OUTPUT
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "folder=$VERSION" >> $GITHUB_OUTPUT
           echo "Found latest version: $VERSION"
           echo "Download URL: $NEW_URL"
 
       - name: Check if update is needed
         id: check
         run: |
-          CURRENT_URL=$(cat SEEDDMS_URL | tr -d '\n\r' | head -1)
+          CURRENT_URL=$(grep '^SEEDDMS_URL=' SEEDDMS_URL | cut -d= -f2- | tr -d '\n\r')
           NEW_URL="${{ steps.fetch.outputs.new_url }}"
           
           echo "Current URL: $CURRENT_URL"
@@ -54,7 +55,7 @@ jobs:
       - name: Update SEEDDMS_URL file
         if: steps.check.outputs.needs_update == 'true'
         run: |
-          echo "${{ steps.fetch.outputs.new_url }}" > SEEDDMS_URL
+          printf 'SEEDDMS_URL=%s\nSEEDDMS_FOLDER=%s\n' "${{ steps.fetch.outputs.new_url }}" "${{ steps.fetch.outputs.folder }}" > SEEDDMS_URL
 
       - name: Create Pull Request
         if: steps.check.outputs.needs_update == 'true'
