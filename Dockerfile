@@ -31,18 +31,18 @@ RUN DEB_ARCH=$(dpkg --print-architecture) && \
     tar -C /tmp/s6-overlay -Jxpf /tmp/s6-overlay-arch.tar.xz && \
     rm -f /tmp/s6-overlay-*.tar.xz
 
-# Copy the URL file and read it
-COPY ./SEEDDMS_URL /tmp/seeddms_url.txt
+# Copy the config file (SEEDDMS_URL and SEEDDMS_FOLDER) and read it
+COPY ./SEEDDMS_URL /tmp/SEEDDMS_URL
 
-# Read URL from file and download SeedDMS and create symlink to vendor directory
+# Download SeedDMS and create symlink to vendor directory
 # to prevent error resolving ../vendor/autoload.php
-RUN SEEDDMS_URL=$(cat /tmp/seeddms_url.txt | tr -d '\n\r') \
+RUN . /tmp/SEEDDMS_URL \
     && mkdir -p /tmp/seeddms \
     && curl -fsSL "$SEEDDMS_URL" -o /tmp/seeddms.tar.gz \
     && tar -xzC /tmp/seeddms -f /tmp/seeddms.tar.gz \
     && rm /tmp/seeddms.tar.gz \
-    && FOLDER_NAME=$(echo "$SEEDDMS_URL" | grep -oE 'seeddms-[0-9]+\.[0-9]+\.[0-9]+' | head -n 1) \
-    && ln -sf /var/seeddms/seeddms60x/vendor "/tmp/seeddms/seeddms60x/$FOLDER_NAME/vendor"
+    && test -d "/tmp/seeddms/seeddms60x/$SEEDDMS_FOLDER" \
+    && ln -sf /var/seeddms/seeddms60x/vendor "/tmp/seeddms/seeddms60x/$SEEDDMS_FOLDER/vendor"
 
 # Apply patches to $PHP_INI_DIR/php.ini-production 
 WORKDIR /tmp/php-ini
